@@ -24,3 +24,9 @@
 
 # Glance widget: ActionCallback classes are instantiated by name
 -keep class me.kavishdevar.librepods.presentation.widgets.glance.** { *; }
+
+# WorkManager (pulled in by Glance) creates its Room database by reflection:
+# Room looks up "<DatabaseClass>_Impl" by name, so both names must survive R8.
+-keep class androidx.work.impl.WorkDatabase
+-keep class androidx.work.impl.WorkDatabase_Impl { <init>(); }
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
