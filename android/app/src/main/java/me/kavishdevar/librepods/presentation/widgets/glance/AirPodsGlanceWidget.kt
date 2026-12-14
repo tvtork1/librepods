@@ -16,12 +16,15 @@
     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
+@file:OptIn(ExperimentalMaterial3Api::class)
+
 package me.kavishdevar.librepods.presentation.widgets.glance
 
 import android.content.Context
 import android.text.format.DateFormat
 import android.text.format.DateUtils
 import android.util.Log
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
