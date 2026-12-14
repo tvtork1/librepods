@@ -65,7 +65,11 @@ jobs:
         run: |
           APK=$(ls android/app/build/outputs/apk/foss/release/*.apk | head -n1)
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n1)
-          "$BT/apksigner" verify --print-certs "$APK" | grep -E "Signer #1 certificate (DN|SHA-256)"
+          echo "APK: $APK"
+          case "$APK" in *unsigned*) echo "::error::APK is unsigned"; exit 1;; esac
+          OUT=$("$BT/apksigner" verify --verbose --print-certs "$APK")
+          echo "$OUT" | grep -E "^Verifies|Verified using|certificate (DN|SHA-256)"
+          echo "$OUT" | grep -q "^Verifies"
           cp "$APK" "$APK_NAME"
 
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
