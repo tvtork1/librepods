@@ -21,3 +21,6 @@
 #-renamesourcefileattribute SourceFile
 
 -keep class me.kavishdevar.librepods.utils.KotlinModule { *; }
+
+# Glance widget: ActionCallback classes are instantiated by name
+-keep class me.kavishdevar.librepods.presentation.widgets.glance.** { *; }

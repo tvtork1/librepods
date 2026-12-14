@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="glance_widget_label">AirPods: battery &amp; modes</string>
+    <string name="glance_widget_description">AirPods battery and listening mode controls</string>
+    <string name="glance_widget_mode_anc">Noise canc.</string>
+    <string name="glance_widget_mode_transparency">Transp.</string>
+    <string name="glance_widget_mode_adaptive">Adaptive</string>
+    <string name="glance_widget_mode_off">Off</string>
+    <string name="glance_widget_updated_at">Updated %1$s</string>
+    <string name="glance_widget_not_connected">Not connected</string>
+</resources>

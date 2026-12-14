@@ -106,6 +106,7 @@ import me.kavishdevar.librepods.presentation.overlays.IslandWindow
 import me.kavishdevar.librepods.presentation.overlays.PopupWindow
 import me.kavishdevar.librepods.presentation.widgets.BatteryWidget
 import me.kavishdevar.librepods.presentation.widgets.NoiseControlWidget
+import me.kavishdevar.librepods.presentation.widgets.glance.AirPodsWidgetState
 import me.kavishdevar.librepods.utils.GestureDetector
 import me.kavishdevar.librepods.utils.HeadTracking
 import me.kavishdevar.librepods.utils.MediaController
@@ -347,6 +348,9 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
 
         override fun onDeviceDisappeared() {
             Log.d(TAG, "All disappeared")
+            if (BluetoothConnectionManager.aacpSocket?.isConnected != true) {
+                AirPodsWidgetState.onDisconnected(this@AirPodsService)
+            }
             updateNotificationContent(
                 false
             )
@@ -377,6 +381,7 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
         _packetLogsFlow.value = inMemoryLogs.toSet()
 
         sharedPreferences = getSharedPreferences("settings", MODE_PRIVATE)
+        AirPodsWidgetState.attach(this)
         initializeConfig()
 
         aacpManager = AACPManager()
@@ -1975,12 +1980,14 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
     @OptIn(ExperimentalMaterial3Api::class)
     fun updateBattery() {
         setBatteryMetadata()
+        AirPodsWidgetState.onBattery(this, batteryNotification.getBattery())
         updateBatteryWidget()
         sendBatteryBroadcast()
         sendBatteryNotification()
     }
 
     fun updateNoiseControlWidget() {
+        AirPodsWidgetState.onListeningMode(this, ancNotification.status)
         val appWidgetManager = AppWidgetManager.getInstance(this)
         val componentName = ComponentName(this, NoiseControlWidget::class.java)
         val widgetIds = appWidgetManager.getAppWidgetIds(componentName)
@@ -3102,6 +3109,7 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
 
     @SuppressLint("MissingPermission")
     override fun onDestroy() {
+        AirPodsWidgetState.detach(this)
         clearPacketLogs()
         Log.d(TAG, "Service stopped is being destroyed for some reason!")
 

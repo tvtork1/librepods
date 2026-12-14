@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="glance_widget_label">AirPods: заряд и режимы</string>
+    <string name="glance_widget_description">Заряд AirPods и переключение режимов шумоподавления</string>
+    <string name="glance_widget_mode_anc">Шумоподав.</string>
+    <string name="glance_widget_mode_transparency">Прозрачн.</string>
+    <string name="glance_widget_mode_adaptive">Адаптив.</string>
+    <string name="glance_widget_mode_off">Выкл</string>
+    <string name="glance_widget_updated_at">Обновлено %1$s</string>
+    <string name="glance_widget_not_connected">Не подключены</string>
+</resources>
