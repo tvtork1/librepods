@@ -39,6 +39,8 @@ import me.kavishdevar.librepods.data.BatteryStatus
 data class PodBattery(
     val level: Int = -1,
     val charging: Boolean = false,
+    /** True when [level] is the last known value because this part is not reporting now. */
+    val stale: Boolean = false,
 )
 
 data class AirPodsWidgetData(
@@ -128,7 +130,7 @@ object AirPodsWidgetState {
     private fun merge(previous: PodBattery, battery: Battery?): PodBattery {
         // A pod that is out of range reports DISCONNECTED: keep its last known level.
         if (battery == null || battery.status == BatteryStatus.DISCONNECTED || battery.level !in 0..100) {
-            return previous.copy(charging = false)
+            return previous.copy(charging = false, stale = true)
         }
         return PodBattery(
             level = battery.level,

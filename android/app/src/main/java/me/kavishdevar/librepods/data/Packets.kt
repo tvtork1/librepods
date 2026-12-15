@@ -158,6 +158,24 @@ class AirPodsNotifications {
         private var second: Battery = Battery(BatteryComponent.RIGHT, 0, BatteryStatus.DISCONNECTED)
         private var case: Battery = Battery(BatteryComponent.CASE, 0, BatteryStatus.DISCONNECTED)
 
+        /** Last level reported by the case. It only reports while a pod is inside it. */
+        private var lastCaseLevel = 0
+
+        fun seedCaseLevel(level: Int) {
+            if (level !in 1..100 || lastCaseLevel != 0) return
+            lastCaseLevel = level
+            case = Battery(BatteryComponent.CASE, level, BatteryStatus.DISCONNECTED)
+        }
+
+        // Keeps the last known level, marked DISCONNECTED, when the case is not reporting.
+        private fun caseOrLastKnown(level: Int, status: Int): Battery {
+            if (status == BatteryStatus.DISCONNECTED || level !in 0..100) {
+                return Battery(BatteryComponent.CASE, lastCaseLevel, BatteryStatus.DISCONNECTED)
+            }
+            lastCaseLevel = level
+            return Battery(BatteryComponent.CASE, level, status)
+        }
+
         fun isBatteryData(data: ByteArray): Boolean {
             if (data.joinToString("") { "%02x".format(it) }.startsWith("040004000400")) {
                 Log.d("BatteryNotification", "Battery data starts with 040004000400. Most likely is a battery packet.")
@@ -182,7 +200,15 @@ class AirPodsNotifications {
         ) {
             first = Battery(BatteryComponent.LEFT, leftLevel, if (leftCharging) BatteryStatus.CHARGING else BatteryStatus.NOT_CHARGING)
             second = Battery(BatteryComponent.RIGHT, rightLevel, if (rightCharging) BatteryStatus.CHARGING else BatteryStatus.NOT_CHARGING)
-            case = Battery(BatteryComponent.CASE, caseLevel, if (caseCharging) BatteryStatus.CHARGING else BatteryStatus.NOT_CHARGING)
+            // BLE callers pass 0 when the case level is unknown.
+            case = caseOrLastKnown(
+                caseLevel,
+                when {
+                    caseCharging -> BatteryStatus.CHARGING
+                    caseLevel == 0 -> BatteryStatus.DISCONNECTED
+                    else -> BatteryStatus.NOT_CHARGING
+                }
+            )
         }
 
         fun setBattery(data: ByteArray) {
@@ -211,9 +237,7 @@ class AirPodsNotifications {
             second = Battery(
                 data[12].toInt(), data[14].toInt(), data[15].toInt()
             )
-            case = Battery(
-                data[17].toInt(), data[19].toInt(), data[20].toInt()
-            )
+            case = caseOrLastKnown(data[19].toInt(), data[20].toInt())
         }
 
         fun getBattery(): List<Battery> {

@@ -138,6 +138,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 private const val TAG = "AirPodsService"
 private const val POPUP_COOLDOWN_MS = 20_000L
+private const val SERVICE_START_GRACE_MS = 10_000L
 
 object ServiceManager {
     private var service: AirPodsService? = null
@@ -384,6 +385,8 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
 
         sharedPreferences = getSharedPreferences("settings", MODE_PRIVATE)
         AirPodsWidgetState.attach(this)
+        batteryNotification.seedCaseLevel(AirPodsWidgetState.current(this).case.level)
+        createdAt = SystemClock.elapsedRealtime()
         initializeConfig()
 
         aacpManager = AACPManager()
@@ -1474,6 +1477,12 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
 
         when (key) {
             "name" -> config.deviceName = preferences.getString(key, "AirPods") ?: "AirPods"
+            // Turning the popup on in settings shows it once, as a preview.
+            "show_bottom_sheet_popup" -> if (preferences.getBoolean(key, true)) {
+                popupShown = false
+                showPopup(this, config.deviceName)
+            }
+
             "mac_address" -> macAddress = preferences.getString(key, "") ?: ""
             "automatic_ear_detection" -> config.earDetectionEnabled =
                 preferences.getBoolean(key, true)
@@ -1665,6 +1674,7 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
 
     var popupShown = false
     private var lastPopupAt = 0L
+    private var createdAt = 0L
 
     /**
      * Shows the bottom sheet on every Bluetooth connection, not only when a lid-open BLE broadcast
@@ -1687,8 +1697,9 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
         if (popupShown) {
             return
         }
-        val popupWindow = PopupWindow(service.applicationContext)
-        popupWindow.open(name, batteryNotification)
+        val opened = PopupWindow(service.applicationContext).open(name, batteryNotification)
+        Log.d(TAG, "Popup opened: $opened")
+        if (!opened) return
         popupShown = true
         lastPopupAt = SystemClock.elapsedRealtime()
     }
@@ -2729,6 +2740,11 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
                             }
                         }
                         sendBroadcast(Intent(AirPodsNotifications.AIRPODS_L2CAP_CONNECTED))
+                        // Covers connections that did not come through ACL_CONNECTED. Skipped right
+                        // after a service (re)start, when the AirPods were already connected.
+                        if (SystemClock.elapsedRealtime() - createdAt > SERVICE_START_GRACE_MS) {
+                            Handler(Looper.getMainLooper()).post { showPopupOnConnect() }
+                        }
                     } catch (e: Exception) {
 //                        sharedPreferences.edit { putBoolean("connection_successful", false) }
                         Log.d(
