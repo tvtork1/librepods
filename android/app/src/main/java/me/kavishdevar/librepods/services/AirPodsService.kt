@@ -55,6 +55,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.ParcelUuid
+import android.os.SystemClock
 import android.os.UserHandle
 import android.provider.Settings
 import android.telecom.TelecomManager
@@ -136,6 +137,7 @@ import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val TAG = "AirPodsService"
+private const val POPUP_COOLDOWN_MS = 20_000L
 
 object ServiceManager {
     private var service: AirPodsService? = null
@@ -683,6 +685,7 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
 //                    Log.d("AirPodsCrossDevice", CrossDevice.isAvailable.toString())
 //                    if (!CrossDevice.isAvailable) {
                     Log.d(TAG, "${config.deviceName} connected")
+                    showPopupOnConnect()
                     CoroutineScope(Dispatchers.IO).launch {
                         val bluetoothManager = getSystemService(BluetoothManager::class.java)
                         connectToSocket(bluetoothManager.adapter, device!!)
@@ -1661,6 +1664,18 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
 
 
     var popupShown = false
+    private var lastPopupAt = 0L
+
+    /**
+     * Shows the bottom sheet on every Bluetooth connection, not only when a lid-open BLE broadcast
+     * is received. Skipped if the lid already triggered it for this same connection.
+     */
+    private fun showPopupOnConnect() {
+        if (SystemClock.elapsedRealtime() - lastPopupAt < POPUP_COOLDOWN_MS && lastPopupAt != 0L) return
+        popupShown = false
+        showPopup(this, config.deviceName)
+    }
+
     fun showPopup(service: Service, name: String) {
         if (!sharedPreferences.getBoolean("show_bottom_sheet_popup", true)) {
             return
@@ -1675,6 +1690,7 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
         val popupWindow = PopupWindow(service.applicationContext)
         popupWindow.open(name, batteryNotification)
         popupShown = true
+        lastPopupAt = SystemClock.elapsedRealtime()
     }
 
     var islandOpen = false
