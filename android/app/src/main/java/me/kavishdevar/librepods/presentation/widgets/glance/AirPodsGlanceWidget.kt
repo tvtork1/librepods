@@ -129,9 +129,9 @@ private fun WidgetContent(data: AirPodsWidgetData) {
             modifier = GlanceModifier.fillMaxWidth().clickable(actionStartActivity<MainActivity>()),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BatteryCell(R.drawable.airpods_pro_left_notification, "L", data.left, live, compact)
-            BatteryCell(R.drawable.airpods_pro_right_notification, "R", data.right, live, compact)
-            BatteryCell(R.drawable.airpods_pro_case_notification, null, data.case, live, compact)
+            BatteryCell(R.drawable.airpods_pro_left_notification, "L", data.left, live && !data.left.stale, compact)
+            BatteryCell(R.drawable.airpods_pro_right_notification, "R", data.right, live && !data.right.stale, compact)
+            BatteryCell(R.drawable.airpods_pro_case_notification, null, data.case, live && !data.case.stale, compact)
         }
         if (!live) {
             Text(

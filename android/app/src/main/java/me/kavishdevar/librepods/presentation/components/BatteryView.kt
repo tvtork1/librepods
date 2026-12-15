@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.imageResource
@@ -162,11 +163,14 @@ fun BatteryView(
                     contentAlignment = Alignment.Center
                 ) {
                     if (caseLevel > 0 || case?.status != BatteryStatus.DISCONNECTED) {
-                        BatteryIndicator(
-                            caseLevel,
-                            case?.status ?: BatteryStatus.NOT_CHARGING,
-                            prefix = if (!isSingleDisplay) "\uDBC3\uDE6C" else ""
-                        )
+                        // Dimmed: last known level, the case is not reporting right now.
+                        Box(Modifier.alpha(if (case?.status == BatteryStatus.DISCONNECTED) 0.5f else 1f)) {
+                            BatteryIndicator(
+                                caseLevel,
+                                case?.status ?: BatteryStatus.NOT_CHARGING,
+                                prefix = if (!isSingleDisplay) "\uDBC3\uDE6C" else ""
+                            )
+                        }
                     }
                 }
             }

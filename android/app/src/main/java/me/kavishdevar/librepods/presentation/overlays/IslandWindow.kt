@@ -376,6 +376,8 @@ class IslandWindow(private val context: Context) {
         val videoView = islandView.findViewById<VideoView>(R.id.island_video_view)
         val videoUri = "android.resource://me.kavishdevar.librepods/${R.raw.island}".toUri()
         videoView.setAudioFocusRequest(AudioManager.AUDIOFOCUS_NONE)
+        // Without a listener VideoView reports errors in a dialog, which crashes in an overlay.
+        videoView.setOnErrorListener { _, _, _ -> true }
         videoView.setVideoURI(videoUri)
         videoView.setOnPreparedListener { mediaPlayer ->
             mediaPlayer.isLooping = true

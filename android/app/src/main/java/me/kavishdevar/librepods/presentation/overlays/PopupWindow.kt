@@ -130,7 +130,7 @@ class PopupWindow(
     }
 
     @SuppressLint("InlinedApi", "SetTextI18s")
-    fun open(name: String = "AirPods Pro", batteryNotification: AirPodsNotifications.BatteryNotification) {
+    fun open(name: String = "AirPods Pro", batteryNotification: AirPodsNotifications.BatteryNotification): Boolean {
         try {
             if (mView.windowToken == null && mView.parent == null && !isClosing) {
                 mView.findViewById<TextView>(R.id.name).text = name
@@ -139,6 +139,11 @@ class PopupWindow(
 
                 val vid = mView.findViewById<VideoView>(R.id.video)
                 vid.setAudioFocusRequest(AudioManager.AUDIOFOCUS_NONE)
+                // Without a listener VideoView reports errors in a dialog, which crashes in an overlay.
+                vid.setOnErrorListener { _, what, extra ->
+                    Log.w("PopupWindow", "Video error: $what/$extra")
+                    true
+                }
                 vid.setVideoPath("android.resource://me.kavishdevar.librepods/" + R.raw.connected)
                 vid.resolveAdjustedSize(vid.width, vid.height)
                 vid.start()
@@ -149,7 +154,8 @@ class PopupWindow(
                 try {
                     mWindowManager.addView(mView, mParams)
                 } catch (e: Exception) {
-                    e.printStackTrace()
+                    Log.e("PopupWindow", "Cannot add popup window", e)
+                    return false
                 }
 
                 val displayMetrics = mView.context.resources.displayMetrics
@@ -170,11 +176,13 @@ class PopupWindow(
 
                 autoCloseRunnable = Runnable { close() }
                 autoCloseHandler.postDelayed(autoCloseRunnable!!, 12000)
+                return true
             }
         } catch (e: Exception) {
-            Log.e("PopupWindow", "Error opening popup: ${e.message}")
+            Log.e("PopupWindow", "Error opening popup", e)
             onCloseCallback()
         }
+        return false
     }
 
     @SuppressLint("UnspecifiedRegisterReceiverFlag")
@@ -236,12 +244,15 @@ class PopupWindow(
         } ?: ""
 
         batteryCaseText.text = batteryList.find { it.component == BatteryComponent.CASE }?.let {
-            if (it.status != BatteryStatus.DISCONNECTED) {
+            if (it.status != BatteryStatus.DISCONNECTED || it.level > 0) {
                 "\uDBC3\uDE6C    ${it.level}%"
             } else {
                 ""
             }
         } ?: ""
+        // Dimmed: last known level, the case is not reporting right now.
+        batteryCaseText.alpha =
+            if (batteryList.find { it.component == BatteryComponent.CASE }?.status == BatteryStatus.DISCONNECTED) 0.5f else 1f
     }
 
     @SuppressLint("SetTextI18s")
